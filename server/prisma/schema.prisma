@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Session {
+  id              String   @id @default(cuid())
+  name            String
+  unitAmount      Decimal  @db.Decimal(10, 2)
+  doubleThreshold Int      @default(8)
+  tripleThreshold Int      @default(10)
+  quadThreshold   Int      @default(13)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  players Player[]
+  rounds  Round[]
+
+  @@index([createdAt])
+}
+
+model Player {
+  id        String   @id @default(cuid())
+  sessionId String
+  name      String
+  position  Int
+  createdAt DateTime @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  scores  RoundScore[]
+
+  @@unique([sessionId, position])
+  @@index([sessionId])
+}
+
+model Round {
+  id            String   @id @default(cuid())
+  sessionId    String
+  useMultiplier Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  session Session      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  scores  RoundScore[]
+
+  @@index([sessionId, createdAt])
+}
+
+model RoundScore {
+  id        String   @id @default(cuid())
+  roundId   String
+  playerId  String
+  rawCards  Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  round  Round  @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@unique([roundId, playerId])
+  @@index([playerId])
+  @@index([roundId])
+}
+
